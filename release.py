@@ -170,7 +170,7 @@ def main():
                 "gh", "release", "create", tag,
                 STAGED_EXE, STAGED_SHA,
                 "-R", f"{GITHUB_OWNER}/{GITHUB_REPO}",
-                "--title", f"无忧计划 MuMu 批量助手 {tag}",
+                "--title", tag,
                 "--notes", notes,
             ])
         print(f"已发布 GitHub Release: https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/tag/{tag}")

@@ -89,6 +89,6 @@ jobs:
             gh release upload "$env:TAG_NAME" "_build\release\MuMuBatchTool.exe" "_build\release\SHA256SUMS.txt" --clobber
           } else {
             gh release create "$env:TAG_NAME" "_build\release\MuMuBatchTool.exe" "_build\release\SHA256SUMS.txt" `
-              --title "无忧计划 MuMu 批量助手 $env:TAG_NAME" `
-              --generate-notes
+              --title "$env:TAG_NAME" `
+              --notes "$env:TAG_NAME"
           }

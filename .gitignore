@@ -6,6 +6,9 @@ config.json
 *密码*.txt
 accounts*.txt
 
+# 本地文档（仅保留在本地）
+开发与修改说明.md
+
 # 打包构建产物与临时文件
 dist/
 build/
