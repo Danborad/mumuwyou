@@ -1,0 +1,38 @@
+# 本地配置与敏感账号信息（严禁提交）
+config.json
+*.config.json
+无忧账号密码.txt
+*账号*.txt
+*密码*.txt
+accounts*.txt
+
+# 打包构建产物与临时文件
+dist/
+build/
+_build/
+*.spec
+*.exe
+*.exe.bak
+*.exe.old
+*.exe.new
+*.tmp
+.update_staging/
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# 日志与截图测试产物
+*.log
+*.png
+*.jpg
+*.jpeg
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

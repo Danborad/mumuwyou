@@ -1,0 +1,94 @@
+name: Release Windows Exe
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag name (e.g. v1.0.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG_NAME }}
+
+      - name: Check if release asset already exists
+        id: check_asset
+        shell: pwsh
+        run: |
+          $exists = $false
+          try {
+            $json = gh release view "$env:TAG_NAME" --json assets | ConvertFrom-Json
+            if ($json.assets | Where-Object { $_.name -eq "MuMuBatchTool.exe" }) {
+              $exists = $true
+            }
+          } catch {
+            $exists = $false
+          }
+          "exists=$exists" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Set up Python 3.11
+        if: steps.check_asset.outputs.exists != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        if: steps.check_asset.outputs.exists != 'true'
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build single-file exe
+        if: steps.check_asset.outputs.exists != 'true'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name "无忧计划MuMu批量助手" `
+            --icon "app.ico" `
+            --add-data "app.ico;." `
+            --collect-all customtkinter `
+            --hidden-import PIL._tkinter_finder `
+            --distpath "dist" `
+            --workpath "_build" `
+            --specpath "_build" `
+            "mumu_gui.py"
+
+      - name: Stage ASCII release assets and SHA256SUMS
+        if: steps.check_asset.outputs.exists != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "_build\release" | Out-Null
+          Copy-Item -Force "dist\无忧计划MuMu批量助手.exe" "_build\release\MuMuBatchTool.exe"
+          $hash = (Get-FileHash "_build\release\MuMuBatchTool.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  MuMuBatchTool.exe" | Out-File -Encoding ascii "_build\release\SHA256SUMS.txt"
+
+      - name: Create or update GitHub Release
+        if: steps.check_asset.outputs.exists != 'true'
+        shell: pwsh
+        run: |
+          $hasRelease = $true
+          gh release view "$env:TAG_NAME" >$null 2>$null
+          if ($LASTEXITCODE -ne 0) { $hasRelease = $false }
+          if ($hasRelease) {
+            gh release upload "$env:TAG_NAME" "_build\release\MuMuBatchTool.exe" "_build\release\SHA256SUMS.txt" --clobber
+          } else {
+            gh release create "$env:TAG_NAME" "_build\release\MuMuBatchTool.exe" "_build\release\SHA256SUMS.txt" `
+              --title "无忧计划 MuMu 批量助手 $env:TAG_NAME" `
+              --generate-notes
+          }
